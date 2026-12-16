@@ -55,6 +55,8 @@ final class AppModel {
     @ObservationIgnored private var tracksLoaded = false
     // Keeps the last station playable before the mixtape list has loaded.
     @ObservationIgnored private var saved: Station?
+    // NTS adds seasonal mixtapes (Xmas Crackers) while the app keeps running for weeks.
+    @ObservationIgnored private var mixtapesLoaded = Date.distantPast
     @ObservationIgnored private var artwork: (url: URL, image: NSImage)?
     @ObservationIgnored private var artworkLoading: URL?
 
@@ -278,9 +280,12 @@ final class AppModel {
     private func refresh() async {
         lastRefresh = .now
         async let shows = try? NtsApi.fetchLiveShows()
-        async let tapes = mixtapes.isEmpty ? try? NtsApi.fetchMixtapes() : nil
+        async let tapes = mixtapesLoaded.timeIntervalSinceNow < -24 * 60 * 60 ? try? NtsApi.fetchMixtapes() : nil
         if let shows = await shows { live = LiveStations.withShows(shows) }
-        if let tapes = await tapes, !tapes.isEmpty { mixtapes = tapes }
+        if let tapes = await tapes, !tapes.isEmpty {
+            mixtapes = tapes
+            mixtapesLoaded = .now
+        }
         // The receiver shows what it was given at load time, so a new show needs a new load.
         // That costs a few seconds of silence, which a speaker has nothing to show for.
         if let castSession, castDevice?.hasDisplay == true, playback != .stopped, let current {
