@@ -280,7 +280,7 @@ final class AppModel {
     private func refresh() async {
         lastRefresh = .now
         async let shows = try? NtsApi.fetchLiveShows()
-        async let tapes = mixtapesLoaded.timeIntervalSinceNow < -60 * 60 ? try? NtsApi.fetchMixtapes() : nil
+        async let tapes = mixtapesLoaded.timeIntervalSinceNow < -24 * 60 * 60 ? try? NtsApi.fetchMixtapes() : nil
         if let shows = await shows { live = LiveStations.withShows(shows) }
         if let tapes = await tapes, !tapes.isEmpty {
             mixtapes = tapes
